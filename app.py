@@ -34,7 +34,17 @@ QUIZ = [
     }),
 ]
 
-HOUR_HINT = "morning 6-12, afternoon 12-18, night 17-24"
+# (value sent to the engine, label shown to the user)
+WALK_CHOICES = [("short", "Short distance"),
+                ("medium", "Medium distance"),
+                ("long", "Long distance")]
+SEATING_CHOICES = [("seat", "I want to sit"),
+                   ("grab", "Grab and go")]
+ 
+# The engine needs an hour (0-23). Each time of day maps to one hour inside
+# its stopgap opening window (morning 6-12, afternoon 12-18, night 17-24).
+# Hours 9, 15 and 20 avoid the 17-18 overlap of afternoon and night.
+TIME_CHOICES = [(9, "Morning"), (15, "Afternoon"), (20, "Night")]
 
 
 @dataclass
@@ -64,24 +74,18 @@ class App:
             if a in ("n", "no"):
                 return False
             self.say("Please answer y or n.")
-
-    def _choice(self, prompt: str, options: dict[str, str]) -> str:
-        """options: key -> label. Returns the chosen key."""
+ 
+    def _choice(self, prompt: str, options: Sequence[tuple]):
+        """options: [(value, label), ...]. The user types 1..N.
+        Returns the value of the chosen option."""
         self.say(prompt)
-        for k, label in options.items():
-            self.say(f"  {k}) {label}")
+        for i, (_, label) in enumerate(options, 1):
+            self.say(f"  {i} - {label}")
         while True:
-            a = self.ask("> ").strip().lower()
-            if a in options:
-                return a
-            self.say(f"Choose one of: {', '.join(options)}")
-
-    def _hour(self) -> int:
-        while True:
-            a = self.ask(f"What hour will you eat? (0-23; {HOUR_HINT}): ").strip()
-            if a.isdigit() and 0 <= int(a) <= 23:
-                return int(a)
-            self.say("Enter a whole number from 0 to 23.")
+            a = self.ask("> ").strip()
+            if a.isdigit() and 1 <= int(a) <= len(options):
+                return options[int(a) - 1][0]
+            self.say(f"Type a number from 1 to {len(options)}.")
 
     # ---- the four steps ----------------------------------------------
     def step1_diet(self) -> None:
@@ -102,22 +106,16 @@ class App:
     def step2_limits(self) -> None:
         self.say("\n== Step 2/4: Limitations ==")
         tiers = self.engine.vocab()["tiers"]
-        by_symbol = {d["symbol"]: t for t, d in tiers.items()}
-        labels = {d["symbol"]: (f"up to {d['max_price']:,} ARS" if d["max_price"] < 100000
-                                else "any price") for d in tiers.values()}
-        self.s.budget = by_symbol[self._choice("Budget?", labels)]
-        self.s.location = self._choice(
-            "How far will you walk?",
-            {"short": "short (< 500 m)", "medium": "medium (< 1,000 m)",
-             "long": "long (any distance)"})
-        self.s.seating = self._choice(
-            "Seating?", {"seat": "I want a table", "grab": "Grab and go is fine"})
-        self.s.hour = self._hour()
-
+        self.s.budget = self._choice(
+            "What is your budget?", [(t, d["symbol"]) for t, d in tiers.items()])
+        self.s.location = self._choice("How far do you want to walk?", WALK_CHOICES)
+        self.s.seating = self._choice("Do you want to sit?", SEATING_CHOICES)
+        self.s.hour = self._choice("When do you want to eat?", TIME_CHOICES)
+ 
     def step3_personality(self) -> list[dict]:
         self.say("\n== Step 3/4: Which empanada are you? ==")
         for qid, text, options in QUIZ:
-            self.s.answers[qid] = self._choice(f"\n{text}", options)
+            self.s.answers[qid] = self._choice(f"\n{text}", list(options.items()))
         self.s.traits = [self.engine.trait_for_answer(q, a)
                          for q, a in self.s.answers.items()]
         ranked = self.engine.rank_flavors(self.s.traits, diet=self.s.diet)

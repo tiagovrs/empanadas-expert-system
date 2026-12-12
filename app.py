@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-from prolog_client import EmpanadaEngine
+from cli import EmpanadaEngine
 
 # Quiz wording. The option texts below are PLACEHOLDERS written from each
 # option's trait: replace them with your original wording. What matters is

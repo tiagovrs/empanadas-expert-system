@@ -8,7 +8,7 @@
     get_recommendations/6,
     get_recommendations/7
 ]).
-:- use_module(kb).
+:- use_module(KB).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 :- use_module(library(pairs)).

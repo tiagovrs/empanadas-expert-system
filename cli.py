@@ -25,7 +25,7 @@ class EmpanadaEngine:
         base = Path(base_dir).resolve()
         self._prolog = Prolog()
         if EmpanadaEngine._loaded_from is None:
-            self._prolog.consult((base / "kb.pl").as_posix())
+            self._prolog.consult((base / "KB.pl").as_posix())
             self._prolog.consult((base / "engine.pl").as_posix())
             EmpanadaEngine._loaded_from = base
         self._vocab = self._load_vocab()

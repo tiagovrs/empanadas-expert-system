@@ -13,7 +13,7 @@ from cli import EmpanadaEngine
 
 # Quiz wording. The option texts below are PLACEHOLDERS written from each
 # option's trait: replace them with your original wording. What matters is
-# the (question, option) keys, which map to traits in kb.pl (answer_trait/3).
+# the (question, option) keys, which map to traits in KB.pl (answer_trait/3).
 QUIZ = [
     ("q1", "How do you react to unfamiliar experiences?", {
         "a": "I prefer to stay with what I already know.",

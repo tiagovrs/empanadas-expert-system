@@ -1,8 +1,8 @@
 """Thin PySWIP wrapper around the stateless Prolog engine.
 
-Python owns all state. Prolog (KB.pl + engine.pl) only answers questions.
+Python owns all state. Prolog (kb.pl + engine.pl) only answers questions.
 Inputs cross the boundary as atoms, integers and lists of atoms, built into
-a query string after validation against the vocabulary in KB.pl. Results
+a query string after validation against the vocabulary in kb.pl. Results
 come back as plain atoms, numbers and lists, never as compound terms:
 the sorted match/4 list is destructured inside the Prolog query.
 """
@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 
 
 class EmpanadaEngine:
-    """Loads KB.pl and engine.pl once and exposes plain Python functions."""
+    """Loads kb.pl and engine.pl once and exposes plain Python functions."""
 
     _loaded_from: Path | None = None  # PySWIP's Prolog() is process-wide
 
@@ -25,13 +25,13 @@ class EmpanadaEngine:
         base = Path(base_dir).resolve()
         self._prolog = Prolog()
         if EmpanadaEngine._loaded_from is None:
-            self._prolog.consult((base / "KB.pl").as_posix())
+            self._prolog.consult((base / "kb.pl").as_posix())
             self._prolog.consult((base / "engine.pl").as_posix())
             EmpanadaEngine._loaded_from = base
         self._vocab = self._load_vocab()
 
     # ------------------------------------------------------------------
-    # Vocabulary (static facts read from KB.pl, cached)
+    # Vocabulary (static facts read from kb.pl, cached)
     # ------------------------------------------------------------------
     def _all(self, query: str) -> list[dict]:
         """Run a query to exhaustion. Always consumes the generator so the

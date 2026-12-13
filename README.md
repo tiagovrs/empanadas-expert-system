@@ -8,8 +8,8 @@ Python talks to the user. Prolog does the reasoning. The two never share state.
 
 | File | Job |
 |---|---|
-| `KB.pl` | Static facts: places, hours, prices, diets, flavors, traits. No rules. |
-| `engine.pl` | Rules that filter and rank. Reads `KB.pl`. Changes nothing. |
+| `kb.pl` | Static facts: places, hours, prices, diets, flavors, traits. No rules. |
+| `engine.pl` | Rules that filter and rank. Reads `kb.pl`. Changes nothing. |
 | `prolog_client.py` | Loads both Prolog files once. Offers plain Python functions. |
 | `app.py` | The console interface. Runs the four steps. Keeps the user's answers. |
 | `tests.pl` | Tests for the engine. Run with SWI-Prolog alone. |
@@ -23,7 +23,7 @@ Python owns all state. Prolog only answers questions.
 - Python sends every answer to Prolog as an argument.
 - Prolog returns a result. It stores nothing between calls.
 - `engine.pl` must not use `read`, `write`, `assert`, `retract` or cuts (`!`). A test in `tests.pl` checks this.
-- `KB.pl` must contain facts only. A test checks this too.
+- `kb.pl` must contain facts only. A test checks this too.
 
 ## How a session runs
 
@@ -38,7 +38,7 @@ Only the diet questions use `y` or `n`. Every other question shows a numbered li
 
 **Time of day becomes an hour.** The engine works with an hour from 0 to 23, so `app.py` turns each time of day into one hour: morning is 9, afternoon is 15 and night is 20. Each hour sits inside its stopgap window and outside the 17:00 overlap. The table is `TIME_CHOICES` in `app.py`.
 
-## `KB.pl`: the facts
+## `kb.pl`: the facts
 
 Each fact has one job. The comments in the file give the details.
 
@@ -113,7 +113,7 @@ If an input is invalid, the engine raises a `domain_error` or `type_error`. If n
 
 ## `prolog_client.py`: the bridge
 
-`EmpanadaEngine` loads `KB.pl` and `engine.pl` once. It offers three calls:
+`EmpanadaEngine` loads `kb.pl` and `engine.pl` once. It offers three calls:
 
 ```python
 engine.rank_flavors(traits, diet=())
@@ -121,9 +121,9 @@ engine.get_recommendations(diet, budget, location, hour, traits, seating="grab")
 engine.trait_for_answer("q1", "a")   # -> "familiar"
 ```
 
-It also offers `engine.vocab()`, which returns the valid diets, budgets, traits and flavors read from `KB.pl`.
+It also offers `engine.vocab()`, which returns the valid diets, budgets, traits and flavors read from `kb.pl`.
 
-**Validation.** Python checks every input against `vocab()` before it builds a query. A bad value raises `ValueError`. Only words from `KB.pl` reach the query string, so a typed value cannot inject Prolog code.
+**Validation.** Python checks every input against `vocab()` before it builds a query. A bad value raises `ValueError`. Only words from `kb.pl` reach the query string, so a typed value cannot inject Prolog code.
 
 **Input format.** Python sends atoms, integers and lists of atoms. For example: `[vegetarian]`, `tier_2`, `19`, `[familiar,bold]`.
 
@@ -152,11 +152,11 @@ python -m pytest test_bridge.py -q       # Python to Prolog and back
 
 | I want to... | Do this |
 |---|---|
-| Add or edit a place | Edit its `place/7` record in `KB.pl`. |
+| Add or edit a place | Edit its `place/7` record in `kb.pl`. |
 | Use real opening hours | Replace the `Hours` list in each `place/7` record. |
 | Add a flavor | Add it to `flavor/2` and `flavor_traits/2`. Add it to at least one menu. Add it to `meat_flavor/1` if it has meat. Check the `diet_only` and `diet_excludes` lists. |
 | Add a trait | Add it to `trait/1`. Add it to the `flavor_traits/2` lists that should have it. Link it to a quiz answer in `answer_trait/3`. |
-| Add or change a quiz question | Edit `answer_trait/3` in `KB.pl` and the `QUIZ` list in `app.py`. The question and option keys (`q1`, `a`, `b`...) must match in both files. The user sees the options as 1, 2, 3, 4 in the order you list them. |
+| Add or change a quiz question | Edit `answer_trait/3` in `kb.pl` and the `QUIZ` list in `app.py`. The question and option keys (`q1`, `a`, `b`...) must match in both files. The user sees the options as 1, 2, 3, 4 in the order you list them. |
 | Change the wording or order of a menu question | Edit `WALK_CHOICES`, `SEATING_CHOICES` or `TIME_CHOICES` in `app.py`. Budget labels come from the symbols in `price_tier/3`. |
 | Change what "morning", "afternoon" or "night" means | Edit the hour in `TIME_CHOICES` in `app.py`. If you use real opening hours, check that each hour still gives the result you want. |
 | Add a diet | Add it to `diet/1`. Add a `diet_only/2` or `diet_excludes/2` fact. Add a question in `step1_diet` in `app.py`. |
@@ -172,7 +172,7 @@ After you change a `.pl` file, restart the Python process. The bridge loads the 
 - **Trait names are labels.** I chose them from the flavor descriptions in your README. Rename them if you want.
 - **Opening hours are stopgaps.** They come from the old morning, afternoon and night slots.
 - **Time of day is one hour.** Morning, afternoon and night stand for 9, 15 and 20. A place that opens at 10:00 would still count as open in the morning.
-- **Vegetarian wins over no dairy.** To make dairy apply to vegetarians, delete `diet_supersedes(vegetarian, no_dairy)` in `KB.pl`. Then check that `humita`, `verdura` and `queso_y_cebolla` suit a dairy-free diet. Update the test `vegetarian_supersedes_dairy`.
+- **Vegetarian wins over no dairy.** To make dairy apply to vegetarians, delete `diet_supersedes(vegetarian, no_dairy)` in `kb.pl`. Then check that `humita`, `verdura` and `queso_y_cebolla` suit a dairy-free diet. Update the test `vegetarian_supersedes_dairy`.
 - **No vegan options.** No place in the knowledge base offers them.
 - **Halal is not verified.** The system only warns. It does not know which places are halal.
 - **One engine per process.** PySWIP shares one Prolog instance across the whole Python process.
